@@ -255,11 +255,6 @@ export function connect(): Promise<string | null> {
   });
 }
 
-export function disconnect(): void {
-  if (frame) post({ type: "disconnect" });
-  emit(null);
-}
-
 /**
  * Route a transaction batch to the connector. Reveals the modal so the user can
  * approve with their passkey, then hides it once the connector responds.
