@@ -178,15 +178,6 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
-      # The pinner repository is still private, and a public repository can't
-      # use an Action from a private one, so this repository carries a copy
-      # of it. Only that folder is checked out. Once the pinner is public,
-      # use bh2smith/dappnode-release-pinner/action@v1 and remove the copy.
-      - uses: actions/checkout@v6
-        with:
-          sparse-checkout: .github/actions/pinner
-          persist-credentials: false
-
       # Joins the tailnet as an ephemeral tag:ci node, which the access
       # policy lets reach only port 8443 on the Dappnode.
       - name: Join the tailnet
@@ -197,7 +188,7 @@ jobs:
           tags: tag:ci
 
       - name: Pin the release
-        uses: ./.github/actions/pinner
+        uses: bh2smith/dappnode-release-pinner/action@v1
         with:
           release-id: ${{ steps.release.outputs.id }}
           tag: ${{ steps.release.outputs.tag }}

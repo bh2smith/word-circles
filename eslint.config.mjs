@@ -35,8 +35,6 @@ const eslintConfig = defineConfig([
     // findings locally; CI never sees it because it isn't built before lint.
     "backend/**",
     "cache/**",
-    // Vendored build output of the release pinner Action (see its README).
-    ".github/actions/pinner/dist/**",
   ]),
 ]);
 
