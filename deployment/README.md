@@ -20,7 +20,7 @@ cd deployment
 npx @dappnode/dappnodesdk build
 ```
 
-This produces an `.xz` package you can sideload through the DAppNode admin UI.
+This produces a `.txz` package you can sideload through the DAppNode admin UI. Tagged releases are pinned to IPFS by CI instead; see [RELEASE.md](../RELEASE.md#backend-release-dappnode).
 
 ## Configuration
 
