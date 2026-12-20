@@ -33,12 +33,24 @@ backend's `PVP_ENABLED` (runtime) and the frontend's `NEXT_PUBLIC_PVP_ENABLED`
 
 ## Frontend release (Vercel)
 
-Push to `main` builds a **preview** deployment. To go live:
+Push to `main` builds a **preview** deployment. Production builds from the
+`production` branch. To go live:
 
-1. Open the deployment in the Vercel dashboard (or `vercel ls`).
-2. Verify it against the current production backend.
-3. **Promote to Production** (dashboard → deployment → ⋯ → Promote, or
-   `vercel promote <deployment-url>`).
+1. Check the `main` preview against the current production backend.
+2. Fast-forward `production` to `main`. Vercel then builds and serves it:
+
+   ```sh
+   git fetch origin
+   git push origin origin/main:production
+   ```
+
+   The push is refused if `production` has commits `main` lacks. To ship a
+   reviewed commit older than `main`'s head, push that commit instead
+   (`git push origin <sha>:production`).
+
+The dashboard's Promote button (deployment → ⋯ → Promote, or
+`vercel promote <deployment-url>`) also works, but leaves `production` behind,
+so the next push to `production` replaces it.
 
 ### One-time setup: stop auto-promoting `main` to production
 
@@ -61,11 +73,31 @@ The backend image and the DAppNode package are pinned to a version; bump it
    `prepare-release` skill does it as a standalone PR.)
 2. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 3. CI (`docker-publish.yml`) then:
-   - builds & pushes the backend image to Docker Hub + GHCR, and
-   - builds the DAppNode `.xz` (`dappnode-package` job, checks the tag matches the
-     package version) and attaches it to the GitHub Release.
-4. **Manual (cannot run in CI):** download the `.xz` from the Release, upload it to
-   IPFS, and sideload it through the DAppNode admin UI. See `deployment/README.md`.
+   - builds & pushes the backend image to Docker Hub + GHCR,
+   - builds the DAppNode package (`dappnode-package` job, checks the tag matches
+     the package version) and attaches its four files to the GitHub Release:
+     `dappnode_package.json`, `docker-compose.yml`, `avatar.png` and the image
+     `.txz`, and
+   - pins the release to the production DAppNode's IPFS (`pin` job). It waits
+     for you to approve the protected `ipfs-pin` deployment in the run's
+     Actions page.
+4. Open the installer link from the `pin` job's summary
+   (`http://my.dappnode/installer/public/%2Fipfs%2F<CID>`) on the DAppNode and
+   install. Installing stays manual.
+
+If the pin fails, the release stays published. Rerun the `pin` job, or pin an
+already published tag without rebuilding:
+
+```sh
+gh workflow run docker-publish.yml -f tag=vX.Y.Z
+```
+
+The pin runs through
+[the release pinner](https://github.com/bh2smith/dappnode-release-pinner)'s
+reusable workflow. The `ipfs-pin` environment holds `PINNER_URL`,
+`PINNER_AUDIENCE` and the Tailscale secrets. If the pinner is down, the
+manual fallback still works: download the release files, add them to the
+DAppNode's IPFS, and open the installer link. See `deployment/README.md`.
 
 ## Turning PvP on
 
