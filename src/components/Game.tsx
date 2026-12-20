@@ -499,7 +499,9 @@ export default function Game() {
       </div>
 
       {/* Game number */}
-      <p className="text-muted text-sm font-medium">Game #{gameId}</p>
+      <p className="festive-mark text-muted text-sm font-medium">
+        Game #{gameId}
+      </p>
 
       {/* Greet newcomers who arrived via an invite link (renders nothing
           otherwise). */}

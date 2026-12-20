@@ -79,6 +79,172 @@
   }
 }
 
+/* ============================================================
+   Seasonal themes — html[data-theme] is set by the date-gated
+   script in layout.tsx (see src/lib/season.ts) every year:
+   leprechaun in March, halloween in October, christmas in December.
+   Each swaps the brand palette and sets the drifting particles
+   (--particle) and title emoji (--festive-emoji); tile feedback
+   colours stay as-is so guesses read the same.
+   ============================================================ */
+:root[data-theme="christmas"] {
+  --background: #f6f1ec; /* warm snowy cream */
+  --surface-2: #f1e9e3;
+  --border: #eadfd6;
+  --border-strong: #d9c8bc;
+  --primary: #b3202f; /* holly red */
+  --primary-soft: #f8e1e1;
+  --secondary: #1f7a4d; /* pine green */
+  --secondary-soft: #ddf0e5;
+  --absent: #857a74;
+  --tile-empty: #e2d6cc;
+  --tile-filled: #b8a79b;
+  --key-idle: #e6dcd3;
+  --ring: #b3202f;
+  --particle: #b9c7da; /* snow */
+  --festive-emoji: " 🎄";
+}
+
+:root[data-theme="halloween"] {
+  --background: #f7efe6; /* parchment */
+  --surface-2: #f1e6da;
+  --border: #eadccd;
+  --border-strong: #d8c4ae;
+  --primary: #c2410c; /* pumpkin */
+  --primary-soft: #fbe5d6;
+  --secondary: #6b2fa0; /* witch purple */
+  --secondary-soft: #ece0f6;
+  --absent: #7a6f86;
+  --tile-empty: #e3d6c8;
+  --tile-filled: #b9a594;
+  --key-idle: #e8ddd1;
+  --ring: #c2410c;
+  --particle: #e3a15c; /* embers */
+  --festive-emoji: " 🎃";
+}
+
+:root[data-theme="leprechaun"] {
+  --background: #eef6ee; /* clover meadow */
+  --surface-2: #e3f0e4;
+  --border: #d6e8d8;
+  --border-strong: #b8d6bd;
+  --primary: #1b7a3e; /* shamrock */
+  --primary-soft: #dcefe1;
+  --secondary: #a0740a; /* pot of gold */
+  --secondary-soft: #f6ecd0;
+  --absent: #6f7d72;
+  --tile-empty: #cfe2d2;
+  --tile-filled: #93b39a;
+  --key-idle: #d5e6d7;
+  --ring: #1b7a3e;
+  --particle: #d4a72c; /* gold coins */
+  --festive-emoji: " 🍀";
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="christmas"] {
+    --background: #0a1220; /* winter night */
+    --surface: #121d30;
+    --surface-2: #1b2840;
+    --border: #24344f;
+    --border-strong: #33476a;
+    --primary: #f26d6d;
+    --primary-foreground: #2a0a0d;
+    --primary-soft: #3a1c26;
+    --secondary: #5cc48f;
+    --secondary-foreground: #08210f;
+    --secondary-soft: #173326;
+    --absent: #1a2338;
+    --tile-empty: #2c3b57;
+    --tile-filled: #4f6283;
+    --key-idle: #3c4d6e;
+    --ring: #f26d6d;
+    --particle: #ffffff;
+  }
+
+  :root[data-theme="halloween"] {
+    --background: #120a1c; /* haunted night */
+    --surface: #1d1229;
+    --surface-2: #2a1b3a;
+    --border: #33224a;
+    --border-strong: #46305f;
+    --primary: #ff8a3d;
+    --primary-foreground: #2a1000;
+    --primary-soft: #3a2030;
+    --secondary: #b784f0;
+    --secondary-foreground: #1a0b2b;
+    --secondary-soft: #2d1d45;
+    --absent: #1c1428;
+    --tile-empty: #3a2a50;
+    --tile-filled: #5c4878;
+    --key-idle: #4a3864;
+    --ring: #ff8a3d;
+    --particle: #ff9f4a;
+  }
+
+  :root[data-theme="leprechaun"] {
+    --background: #07160e; /* deep forest */
+    --surface: #0f2419;
+    --surface-2: #173324;
+    --border: #1f3f2d;
+    --border-strong: #2c5640;
+    --primary: #4fd17f;
+    --primary-foreground: #04200f;
+    --primary-soft: #17382a;
+    --secondary: #f2c94c;
+    --secondary-foreground: #2a1f00;
+    --secondary-soft: #3a3214;
+    --absent: #13261b;
+    --tile-empty: #284634;
+    --tile-filled: #426c53;
+    --key-idle: #2f5540;
+    --ring: #4fd17f;
+    --particle: #f2c94c;
+  }
+}
+
+/* Drifting particles behind the content: snow and gold fall, embers rise. */
+:root[data-theme] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.7;
+  background-image:
+    radial-gradient(circle, var(--particle) 1.5px, transparent 2px),
+    radial-gradient(circle, var(--particle) 2.5px, transparent 3px),
+    radial-gradient(circle, var(--particle) 1px, transparent 1.5px);
+  /* Odd, unequal tile sizes so the particles don't line up into a grid. */
+  background-size:
+    137px 173px,
+    211px 241px,
+    89px 107px;
+  background-position:
+    0 0,
+    53px 71px,
+    23px 41px;
+  animation: particle-fall 18s linear infinite;
+}
+
+:root[data-theme="halloween"] body::after {
+  animation-direction: reverse;
+}
+
+/* Each layer moves exactly one tile height, so the loop is seamless. */
+@keyframes particle-fall {
+  to {
+    background-position:
+      0 173px,
+      53px 312px,
+      23px 148px;
+  }
+}
+
+:root[data-theme] :is(h1, .festive-mark)::after {
+  content: var(--festive-emoji);
+}
+
 /* Expose tokens as Tailwind color/font utilities (bg-surface, text-primary…) */
 @theme inline {
   --color-background: var(--background);
