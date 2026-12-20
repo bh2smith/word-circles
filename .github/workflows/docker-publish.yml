@@ -3,6 +3,14 @@ name: Docker Publish
 on:
   push:
     tags: ["v*"]
+  # Reruns only the IPFS pin for an already published release. It builds,
+  # pushes and publishes nothing. The pinning service's rule names this file,
+  # so the rerun lives here.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Exact tag of an already published release to pin, such as v0.8.0
+        required: true
 
 env:
   DOCKERHUB_IMAGE: bh2smith/word-circles-backend
@@ -10,6 +18,7 @@ env:
 
 jobs:
   docker:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,12 +65,13 @@ jobs:
   # `FROM bh2smith/word-circles-backend:<version>`, so this runs after `docker`
   # publishes that image.
   #
-  # Attaching all four files (not just the .txz) is what lets a maintainer pin
-  # the release to IPFS straight from GitHub with:
-  #   dappnodesdk from_github bh2smith/word-circles -v v<version>
-  # IPFS pin + DAppNode install stay manual (needs VPN to the dappnode).
+  # Attaching all four files (not just the .txz) is what lets the `pin` job below
+  # pin the release to IPFS straight from GitHub. Installing on DAppNode stays
+  # manual. `dappnodesdk from_github bh2smith/word-circles -v v<version>` remains
+  # the manual fallback.
   dappnode-package:
     needs: docker
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write # attach the release files to the Release
@@ -132,3 +142,66 @@ jobs:
             ${{ steps.artifact.outputs.dir }}/docker-compose.yml
             ${{ steps.artifact.outputs.dir }}/avatar.png
             ${{ steps.artifact.outputs.path }}
+
+  # Asks the release pinner on the Dappnode to pin the published release to
+  # IPFS and returns its CID and installer link. The service downloads the
+  # release from GitHub itself and checks every file against GitHub's
+  # digests, so nothing here is trusted. A failed pin leaves the release
+  # published; rerun this job, or run this workflow by hand with the tag.
+  # Installing stays manual. See github.com/bh2smith/dappnode-release-pinner.
+  pin:
+    needs: dappnode-package
+    # Runs after the release files are attached, or alone on a manual rerun.
+    if: >-
+      always() && (needs.dappnode-package.result == 'success' ||
+      github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    # Protected with required reviewers. Holds PINNER_URL, PINNER_AUDIENCE
+    # and the Tailscale secrets.
+    environment: ipfs-pin
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Find the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Not a release tag: $TAG"
+            exit 1
+          fi
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      # The pinner repository is still private, and a public repository can't
+      # use an Action from a private one, so this repository carries a copy
+      # of it. Only that folder is checked out. Once the pinner is public,
+      # use bh2smith/dappnode-release-pinner/action@v1 and remove the copy.
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/actions/pinner
+          persist-credentials: false
+
+      # Joins the tailnet as an ephemeral tag:ci node, which the access
+      # policy lets reach only port 8443 on the Dappnode.
+      - name: Join the tailnet
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Pin the release
+        uses: ./.github/actions/pinner
+        with:
+          release-id: ${{ steps.release.outputs.id }}
+          tag: ${{ steps.release.outputs.tag }}
+          package: word-circles.public.dappnode.eth
+          architecture: linux/amd64
+          service-url: ${{ vars.PINNER_URL }}
+          audience: ${{ vars.PINNER_AUDIENCE }}
