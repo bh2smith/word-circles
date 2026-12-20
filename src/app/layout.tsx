@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { DM_Sans } from "next/font/google";
 import "./globals.css";
 import ModeNav from "@/components/ModeNav";
-import CirclesLoginChip from "@/components/CirclesLoginChip";
 import { seasonalTheme } from "@/lib/season";
 
 // DM Sans is the official Circles brand typeface (shipped in their media-kit).
@@ -39,7 +38,6 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <CirclesLoginChip />
         <ModeNav />
         {children}
       </body>

@@ -23,7 +23,6 @@ import {
 } from "./contract";
 import {
   connect as connectorConnect,
-  disconnect as connectorDisconnect,
   onConnectorWalletChange,
   sendTransactions as connectorSendTransactions,
   signMessage as connectorSignMessage,
@@ -168,12 +167,6 @@ export async function connectAccount(): Promise<string> {
  */
 export function connect(): Promise<string | null> {
   return isMiniappMode() ? connectAccount() : connectorConnect();
-}
-
-/** Log out of a standalone session. No-op when embedded (the host owns identity). */
-export function disconnect(): void {
-  if (isMiniappMode()) return;
-  connectorDisconnect();
 }
 
 // Route a transaction batch through whichever transport is active.
